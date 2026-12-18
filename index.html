@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>馬偕在北臺灣：現存設教教會地圖（35 間）</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #EAE4DC;
+            color: #4A4641;
+        }
+        header {
+            background-color: #6B7C85;
+            color: #FAF8F5;
+            padding: 0.95rem 1rem;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(74, 70, 65, 0.14);
+            border-bottom: 1px solid #596972;
+            z-index: 1000;
+        }
+        header h1 {
+            font-size: 1.45rem;
+            margin-bottom: 0.28rem;
+            letter-spacing: 0.03em;
+            color: #FAF8F5;
+        }
+        header p {
+            font-size: 0.88rem;
+            color: #E2E6E7;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.55rem 1rem;
+            background-color: #F4EFE9;
+            border-bottom: 1px solid #DCD4CA;
+            z-index: 999;
+        }
+        .toolbar select,
+        .toolbar button {
+            padding: 0.38rem 0.75rem;
+            font-size: 0.88rem;
+            border-radius: 8px;
+            border: 1px solid #C5BDB3;
+            transition: all 0.2s ease;
+        }
+        .toolbar select {
+            max-width: 245px;
+            background-color: #FAF7F2;
+            color: #4A4641;
+        }
+        .toolbar select:focus {
+            outline: none;
+            border-color: #7D8E95;
+        }
+        .toolbar button {
+            background-color: #7D8E95;
+            color: #FAF8F5;
+            border-color: #6E7F86;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .toolbar button:hover {
+            background-color: #65767D;
+        }
+        #map {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            background-color: #E5DFD7;
+        }
+
+        /* 自定義教會文字標籤樣式（莫蘭迪灰藍） */
+        .custom-div-icon {
+            background: transparent;
+            border: none;
+        }
+        .church-label {
+            display: inline-block;
+            transform: translate(-50%, -50%);
+            background-color: #6E7F86;
+            color: #FAF8F5;
+            padding: 3.5px 11px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            border: 1.5px solid #F7F3EE;
+            box-shadow: 0 2px 6px rgba(74, 70, 65, 0.25);
+            white-space: nowrap;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .church-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            background-color: #9C7A6E;
+        }
+
+        .popup-content {
+            min-width: 255px;
+            max-width: 315px;
+        }
+        /* 莫蘭迪暖燕麥色彈窗外框與柔和陰影 */
+        .leaflet-popup-content-wrapper {
+            background: linear-gradient(180deg, #F7F3EE 0%, #EFE9E1 100%);
+            color: #4A4641;
+            border-radius: 16px;
+            border: 1px solid #D5CCC1;
+            box-shadow: 0 10px 26px rgba(74, 70, 65, 0.22);
+            padding: 2px;
+        }
+        .leaflet-popup-tip {
+            background: #EFE9E1;
+            border: 1px solid #D5CCC1;
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            color: #8A8177;
+            font-size: 18px;
+            padding: 6px 8px 0 0;
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover {
+            color: #4A4641;
+        }
+        .popup-content h3 {
+            font-size: 1.12rem;
+            color: #4E5D64;
+            margin-bottom: 8px;
+            padding-bottom: 7px;
+            padding-right: 16px;
+            border-bottom: 1.5px solid #DDD5CA;
+            letter-spacing: 0.02em;
+        }
+        .popup-content p {
+            font-size: 0.91rem;
+            margin: 5px 0;
+            color: #5A544E;
+            line-height: 1.5;
+        }
+        .popup-content p b {
+            color: #45413C;
+            font-weight: 700;
+        }
+        .popup-links {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #DDD5CA;
+        }
+        .popup-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-decoration: none;
+            color: #3E4D54;
+            background: linear-gradient(180deg, #E8EEF0 0%, #CFD9DC 100%);
+            border: 1px solid #B2C0C5;
+            border-top-color: #F6F9FA;
+            box-shadow:
+                0 3px 0 #9BAAB0,
+                0 5px 10px rgba(74, 70, 65, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.75);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.2s ease, color 0.2s ease;
+        }
+        .popup-links a:hover {
+            background: linear-gradient(180deg, #7A8C95 0%, #61727B 100%);
+            color: #FAF8F5;
+            border-color: #53636B;
+            border-top-color: #96A6AE;
+            box-shadow:
+                0 3px 0 #48565D,
+                0 6px 12px rgba(74, 70, 65, 0.28),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+        .popup-links a:active {
+            transform: translateY(2px);
+            box-shadow:
+                0 1px 0 #48565D,
+                0 2px 4px rgba(74, 70, 65, 0.2),
+                inset 0 1px 2px rgba(0, 0, 0, 0.18);
+        }
+        .popup-links .memorial-link {
+            margin-left: auto;
+            color: #5E4038;
+            background: linear-gradient(180deg, #F3E7E2 0%, #DFCBC3 100%);
+            border: 1px solid #C6AFA6;
+            border-top-color: #FAF4F1;
+            box-shadow:
+                0 3px 0 #B0978D,
+                0 5px 10px rgba(74, 70, 65, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        }
+        .popup-links .memorial-link:hover {
+            background: linear-gradient(180deg, #AA877B 0%, #8F6D61 100%);
+            color: #FAF8F5;
+            border-color: #7D5D52;
+            border-top-color: #C2A49A;
+            box-shadow:
+                0 3px 0 #6E5147,
+                0 6px 12px rgba(74, 70, 65, 0.28),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .popup-links .memorial-link:active {
+            transform: translateY(2px);
+            box-shadow:
+                0 1px 0 #6E5147,
+                0 2px 4px rgba(74, 70, 65, 0.2),
+                inset 0 1px 2px rgba(0, 0, 0, 0.18);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>馬偕在北臺灣：現存設教教會地圖（35 間）</h1>
+        <p>依台灣基督長老教會總會教會簡史彙編，呈現馬偕牧師（1872–1901）於北臺灣設立、至今仍存續的 35 間教會及其現址。</p>
+    </header>
+
+    <div class="toolbar">
+        <select id="churchSelect" aria-label="選擇教會">
+            <option value="">-- 快速跳轉至教會 --</option>
+        </select>
+        <button type="button" id="resetBoundsBtn">顯示全部（35 間）</button>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // 初始化地圖，中心點聚焦於北台灣
+        const map = L.map('map').setView([24.95, 121.45], 9);
+
+        // 使用 Esri 世界地圖圖資為主，並提供 OpenStreetMap 作為備援
+        const esriLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18,
+            attribution: 'Tiles &copy; Esri'
+        });
+
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; OpenStreetMap contributors'
+        });
+
+        let tileErrorCount = 0;
+        esriLayer.on('tileerror', function() {
+            tileErrorCount++;
+            if (tileErrorCount >= 6 && !map.hasLayer(osmLayer)) {
+                osmLayer.addTo(map);
+            }
+        });
+        esriLayer.addTo(map);
+
+        // 教會標記位置為現址，不一定是最初設立地點；歷史年份請參照各教會簡史。
+        const churches = [
+            {
+                name: "台灣基督長老教會淡水教會",
+                labelName: "淡水教會",
+                oldName: "淡水教會（滬尾教會）",
+                established: "1872年4月10日",
+                address: "新北市淡水區馬偕街8號",
+                lat: 25.1722,
+                lng: 121.4385,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03083",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/rztf/"
+            },
+            {
+                name: "台灣基督長老教會五股教會",
+                labelName: "五股教會",
+                oldName: "五股坑教會",
+                established: "1873年3月2日",
+                address: "新北市五股區民義路一段68號",
+                lat: 25.0846,
+                lng: 121.4364,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03050",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/elml/"
+            },
+            {
+                name: "台灣基督長老教會蘆洲教會",
+                labelName: "蘆洲教會",
+                oldName: "洲裡教會",
+                established: "1873年6月22日",
+                address: "新北市蘆洲區中正路57號",
+                lat: 25.0825,
+                lng: 121.4708,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03048",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會獅潭教會",
+                labelName: "獅潭教會",
+                oldName: "獅潭底教會",
+                established: "1873年10月10日",
+                address: "苗栗縣獅潭鄉新店村70-1號",
+                lat: 24.5385,
+                lng: 120.9255,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04036",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會後龍教會",
+                labelName: "後龍教會",
+                oldName: "新港教會",
+                established: "1873年4月6日",
+                address: "苗栗縣後龍鎮南龍里城外98-1號",
+                lat: 24.6167,
+                lng: 120.7893,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04037",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會南港教會",
+                labelName: "南港教會",
+                oldName: "三重埔教會",
+                established: "1874年3月1日",
+                address: "台北市南港區中南街113號",
+                lat: 25.0533,
+                lng: 121.6074,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02038",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/sdpa/"
+            },
+            {
+                name: "台灣基督長老教會八里教會",
+                labelName: "八里教會",
+                oldName: "八里坌教會",
+                established: "1874年3月22日",
+                address: "新北市八里區訊塘路80號",
+                lat: 25.1478,
+                lng: 121.4057,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03052",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/jslo/"
+            },
+            {
+                name: "台灣基督長老教會新店教會",
+                labelName: "新店教會",
+                oldName: "新店教會",
+                established: "1874年7月26日",
+                address: "新北市新店區國校路22號",
+                lat: 24.9550,
+                lng: 121.5380,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03026",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/zvpu/"
+            },
+            {
+                name: "台灣基督長老教會基隆教會",
+                labelName: "基隆教會",
+                oldName: "雞籠教會",
+                established: "1875年6月27日",
+                address: "基隆市仁愛區仁三路32號",
+                lat: 25.1265,
+                lng: 121.7441,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02046",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/xkoq/"
+            },
+            {
+                name: "台灣基督長老教會大稻埕教會",
+                labelName: "大稻埕教會",
+                oldName: "大龍峒禮拜堂／枋隙禮拜堂",
+                established: "1875年8月15日",
+                address: "台北市大同區甘州街40號",
+                lat: 25.0561,
+                lng: 121.5127,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03002",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/gvpx/"
+            },
+            {
+                name: "台灣基督長老教會松山教會",
+                labelName: "松山教會",
+                oldName: "錫口教會",
+                established: "1875年9月2日",
+                address: "台北市松山區饒河街105號",
+                lat: 25.0509,
+                lng: 121.5775,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02036",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/hoyc/"
+            },
+            {
+                name: "台灣基督長老教會艋舺教會",
+                labelName: "艋舺教會",
+                oldName: "艋舺教會",
+                established: "1876年3月14日",
+                address: "台北市萬華區貴陽街二段94號",
+                lat: 25.0397,
+                lng: 121.5033,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03017",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/jzij/"
+            },
+            {
+                name: "台灣基督長老教會北投教會",
+                labelName: "北投教會",
+                oldName: "北投教會",
+                established: "1876年3月21日",
+                address: "台北市北投區泉源路12號3樓之1",
+                lat: 25.1322,
+                lng: 121.5033,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03080",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會新莊教會",
+                labelName: "新莊教會",
+                oldName: "新庄教會",
+                established: "1876年6月18日",
+                address: "新北市新莊區武前街27號",
+                lat: 25.0325,
+                lng: 121.4504,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03041",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/rioz/"
+            },
+            {
+                name: "台灣基督長老教會三峽教會",
+                labelName: "三峽教會",
+                oldName: "三角湧教會",
+                established: "1876年10月5日",
+                address: "新北市三峽區民族街1號",
+                lat: 24.9365,
+                lng: 121.3692,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03068",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/wjmx/"
+            },
+            {
+                name: "台灣基督長老教會三角埔教會",
+                labelName: "三角埔教會",
+                oldName: "崙仔頂教會",
+                established: "1878年4月14日",
+                address: "台北市士林區延平北路六段261巷3號",
+                lat: 25.0887,
+                lng: 121.5039,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03009",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/pdfp/"
+            },
+            {
+                name: "台灣基督長老教會新竹教會",
+                labelName: "新竹教會",
+                oldName: "竹塹教會",
+                established: "1878年11月17日",
+                address: "新竹市中山路175號",
+                lat: 24.8034,
+                lng: 120.9647,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04021",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會金包里教會",
+                labelName: "金包里教會",
+                oldName: "金包里（金山舊名）",
+                established: "1879年4月1日",
+                address: "新北市金山區中山路107號",
+                lat: 25.2215,
+                lng: 121.6375,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02056",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/ktlx/"
+            },
+            {
+                name: "台灣基督長老教會暖暖教會",
+                labelName: "暖暖教會",
+                oldName: "暖暖教會",
+                established: "1879年7月6日",
+                address: "基隆市暖暖區暖暖街281巷95號",
+                lat: 25.0981,
+                lng: 121.7355,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02052",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/biip/"
+            },
+            {
+                name: "台灣基督長老教會汐止教會",
+                labelName: "汐止教會",
+                oldName: "水返腳教會",
+                established: "1882年1月2日",
+                address: "新北市汐止區大同路2段551巷2號",
+                lat: 25.0664,
+                lng: 121.6591,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02041",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/fnel/"
+            },
+            {
+                name: "台灣基督長老教會竹南教會",
+                labelName: "竹南教會",
+                oldName: "中港教會",
+                established: "1882年2月16日",
+                address: "苗栗縣竹南鎮民族街11號",
+                lat: 24.6835,
+                lng: 120.8781,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04033",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會板橋教會",
+                labelName: "板橋教會",
+                oldName: "枋橋教會",
+                established: "1882年4月9日",
+                address: "新北市板橋區明德街1巷3號",
+                lat: 25.0114,
+                lng: 121.4582,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03053",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/dhof/"
+            },
+            {
+                name: "台灣基督長老教會利澤簡教會",
+                labelName: "利澤簡教會",
+                oldName: "里澤簡教會／奇歷簡教會",
+                established: "1885年6月1日",
+                address: "宜蘭縣五結鄉利澤路41號",
+                lat: 24.6672,
+                lng: 121.8227,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02069",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/tbcl/"
+            },
+            {
+                name: "台灣基督長老教會頭城教會",
+                labelName: "頭城教會",
+                oldName: "打馬煙教會／頭圍教會",
+                established: "1886年6月22日",
+                address: "宜蘭縣頭城鎮開蘭路194號",
+                lat: 24.8583,
+                lng: 121.8234,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02065",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會桃園教會",
+                labelName: "桃園教會",
+                oldName: "桃仔園教會",
+                established: "1885年11月1日",
+                address: "桃園市桃園區民生路208號",
+                lat: 24.9940,
+                lng: 121.3132,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04011",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會中壢教會",
+                labelName: "中壢教會",
+                oldName: "中壢教會",
+                established: "1886年1月2日",
+                address: "桃園市中壢區中平路155號6樓",
+                lat: 24.9547,
+                lng: 121.2223,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04001",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會宜蘭教會",
+                labelName: "宜蘭教會",
+                oldName: "三結仔街教會",
+                established: "1887年4月8日",
+                address: "宜蘭市新民路108號",
+                lat: 24.7573,
+                lng: 121.7556,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02063",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/crmj/"
+            },
+            {
+                name: "台灣基督長老教會雙溪教會",
+                labelName: "雙溪教會",
+                oldName: "頂雙溪教會",
+                established: "1886年8月8日",
+                address: "新北市雙溪區東榮街52號",
+                lat: 25.0328,
+                lng: 121.8678,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02062",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/xcpz/"
+            },
+            {
+                name: "台灣基督長老教會大溪教會",
+                labelName: "大溪教會",
+                oldName: "大嵙崁教會",
+                established: "1889年10月31日",
+                address: "桃園市大溪區普濟路90號",
+                lat: 24.8858,
+                lng: 121.2842,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04016",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會苗栗教會",
+                labelName: "苗栗教會",
+                oldName: "苗栗街坑仔底",
+                established: "1890年",
+                address: "苗栗縣苗栗市米市街9號",
+                lat: 24.5562,
+                lng: 120.8175,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04041",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會南崁教會",
+                labelName: "南崁教會",
+                oldName: "後街仔禮拜堂",
+                established: "1892年2月14日",
+                address: "桃園市蘆竹區新南路一段14巷13號",
+                lat: 25.0452,
+                lng: 121.2913,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C04019",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會龍潭教會",
+                labelName: "龍潭教會",
+                oldName: "龍潭陂教會",
+                established: "1892年8月12日",
+                address: "桃園市龍潭區東龍路220號",
+                lat: 24.8645,
+                lng: 121.2163,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C27002",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會士林教會",
+                labelName: "士林教會",
+                oldName: "八芝蘭教會",
+                established: "1893年3月9日",
+                address: "台北市士林區中正路335巷9號",
+                lat: 25.0941,
+                lng: 121.5233,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03071",
+                memorialUrl: ""
+            },
+            {
+                name: "台灣基督長老教會三星教會",
+                labelName: "三星教會",
+                oldName: "叭哩沙／阿里史／頂破布烏",
+                established: "1885年",
+                address: "宜蘭縣三星鄉三星路五段192號",
+                lat: 24.6738,
+                lng: 121.6508,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C02068",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/uwld/"
+            },
+            {
+                name: "台灣基督長老教會文山教會",
+                labelName: "文山教會",
+                oldName: "木柵教會",
+                established: "1897年",
+                address: "台北市文山區開元街27號",
+                lat: 24.9885,
+                lng: 121.5648,
+                historyUrl: "https://www.pct.org.tw/ChurchHistory.aspx?strOrgNo=C03022",
+                memorialUrl: "https://online.fliphtml5.com/npcbl/ekmy/"
+            }
+        ];
+
+        churches.sort((a,b)=>a.established.localeCompare(b.established,"zh-Hant",{numeric:true}));
+        const markers = [];
+        const churchSelect = document.getElementById('churchSelect');
+        const resetBoundsBtn = document.getElementById('resetBoundsBtn');
+
+        // 計算讓教會標記與上方資訊彈窗整體置於螢幕正中央的座標
+        function getCenteredLatLng(lat, lng, zoom) {
+            const targetPoint = map.project([lat, lng], zoom);
+            const mapHeight = map.getSize().y || window.innerHeight;
+            const verticalOffset = Math.min(135, Math.max(85, Math.round(mapHeight * 0.18)));
+            targetPoint.y -= verticalOffset;
+            return map.unproject(targetPoint, zoom);
+        }
+
+        function focusChurch(index) {
+            const church = churches[index];
+            const marker = markers[index];
+            if (!church || !marker) return;
+
+            map.closePopup();
+            const targetZoom = 15;
+            const centerLatLng = getCenteredLatLng(church.lat, church.lng, targetZoom);
+
+            map.once('moveend', function() {
+                marker.openPopup();
+            });
+
+            map.flyTo(centerLatLng, targetZoom, {
+                animate: true,
+                duration: 0.85
+            });
+        }
+
+        function resetMapBounds() {
+            map.closePopup();
+            const group = L.featureGroup(markers);
+            map.fitBounds(group.getBounds(), { padding: [35, 35] });
+            churchSelect.value = "";
+        }
+
+        // 解析開設時間字串為可比較數值（YYYYMMDD），以便嚴格由早到晚排序
+        function parseEstablishedDate(str) {
+            const match = str.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+            if (match) {
+                const y = Number(match[1]);
+                const m = Number(match[2]);
+                const d = Number(match[3]);
+                return y * 10000 + m * 100 + d;
+            }
+            const yearMatch = str.match(/(\d{4})/);
+            return yearMatch ? Number(yearMatch[1]) * 10000 : 99999999;
+        }
+
+        function rebuildSelectOptions() {
+            churchSelect.innerHTML = '<option value="">-- 快速跳轉至教會 --</option>';
+            const sortedList = churches
+                .map((church, idx) => ({ church, idx, sortKey: parseEstablishedDate(church.established) }))
+                .sort((a, b) => a.sortKey - b.sortKey);
+
+            sortedList.forEach(({ church, idx }) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = `${church.labelName}（${church.established.slice(0, 5)}）`;
+                churchSelect.appendChild(opt);
+            });
+        }
+
+        // 迴圈建立標記與彈出視窗
+        churches.forEach((church, idx) => {
+            const customIcon = L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div class="church-label">${church.labelName}</div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0]
+            });
+
+            const memorialLinkHtml = church.memorialUrl
+                ? `<a href="${church.memorialUrl}" target="_blank" rel="noopener noreferrer" class="memorial-link">📖 紀念冊</a>`
+                : '';
+
+            const popupContent = `
+                <div class="popup-content">
+                    <h3><b>${church.name}</b></h3>
+                    <p><b>舊稱：</b>${church.oldName || '無'}</p>
+                    <p><b>開設時間：</b>${church.established}</p>
+                    <p><b>現址：</b>${church.address}</p>
+                    <div class="popup-links">
+                        <a href="${church.historyUrl}" target="_blank" rel="noopener noreferrer">📜 ${church.labelName}簡史</a>
+                        ${memorialLinkHtml}
+                    </div>
+                </div>
+            `;
+
+            const marker = L.marker([church.lat, church.lng], { icon: customIcon }).addTo(map);
+            marker.bindPopup(popupContent, {
+                autoPan: false,
+                offset: [0, -8]
+            });
+
+            marker.on('click', function() {
+                churchSelect.value = String(idx);
+                focusChurch(idx);
+            });
+
+            markers.push(marker);
+        });
+
+        rebuildSelectOptions();
+
+        churchSelect.addEventListener('change', (e) => {
+            if (e.target.value !== "") {
+                focusChurch(Number(e.target.value));
+            }
+        });
+
+        resetBoundsBtn.addEventListener('click', resetMapBounds);
+
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
+
+        // 依所有教會標記範圍自動調整初始地圖視野
+        resetMapBounds();
+    </script>
+
+<style>
+#churchList{position:absolute;z-index:1000;left:10px;top:150px;width:230px;max-height:62vh;overflow:auto;background:rgba(250,248,245,.96);border:1px solid #C5BDB3;border-radius:12px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:14px}
+#churchList button{display:block;width:100%;text-align:left;background:none;border:none;padding:7px 8px;border-radius:8px;cursor:pointer;color:#4A4641}
+#churchList button:hover{background:#EAE4DC}
+#churchList .yr{color:#8a7f72;font-size:12px;margin-left:6px}
+.toolbar input{padding:.38rem .75rem;font-size:.88rem;border-radius:8px;border:1px solid #C5BDB3;background:#FAF7F2}
+@media(max-width:640px){#churchList{width:180px;top:190px;max-height:45vh}header h1{font-size:1.15rem}}
+</style>
+<script>
+(function(){
+ const tb=document.querySelector('.toolbar');
+ const listBtn=document.createElement('button');listBtn.textContent='教會清單';
+ tb.append(listBtn);
+ const panel=document.createElement('div');panel.id='churchList';panel.style.display='none';document.body.append(panel);
+ function render(q=''){panel.innerHTML='';churches.forEach((c,i)=>{if(q&&!(c.labelName+c.oldName+c.address).includes(q))return;
+  const b=document.createElement('button');b.innerHTML=(i+1)+'. '+c.labelName+'<span class="yr">'+c.established.slice(0,4)+'</span>';
+  b.onclick=()=>focusChurch(i);panel.append(b);});
+  if(!panel.children.length)panel.textContent='找不到符合的教會';}
+ render();
+ listBtn.onclick=()=>{panel.style.display=panel.style.display==='none'?'block':'none';};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){panel.style.display='none';map.closePopup();}});
+})();
+</script>
+</body>
+</html>
